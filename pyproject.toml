@@ -1,0 +1,25 @@
+[project]
+name = "saas-skeleton"
+version = "0.1.0"
+description = "Production-ready SaaS backend: auth, multi-tenant, billing, admin"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+include = '\.pyi?$'
+exclude = '''
+/(
+    \.eggs
+  | \.git
+  | \.venv
+  | __pycache__
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+skip = [".venv", "__pycache__"]
+known_first_party = ["app", "core"]

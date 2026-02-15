@@ -1,0 +1,30 @@
+app:
+  title: "SaaS Skeleton"
+  version: "0.1.0"
+
+uvicorn:
+  host: "0.0.0.0"
+  port: 8000
+
+cors:
+  allow_credentials: true
+  # Явный список origins для production. Для dev: ["http://localhost:3000", "http://127.0.0.1:3000"]
+  allow_origins: []
+  allow_methods: ["GET", "POST", "PUT", "DELETE", "PATCH"]
+  allow_headers: ["Content-Type", "Authorization"]
+  expose_headers: []
+
+security_headers:
+  hsts_max_age: 31536000
+  x_frame_options: "DENY"
+  x_content_type_options: "nosniff"
+  referrer_policy: "strict-origin-when-cross-origin"
+  content_security_policy: "default-src 'self'; frame-ancestors 'none'"
+
+logging:
+  level: 20
+  format: "%(asctime)s - %(levelname)s - %(message)s"
+  ignore_endpoints: ["/api/docs", "/api/redoc", "/api/openapi.json"]
+  dev_mode: false
+  log_to_console: true
+  logs_dir: "./logs"
