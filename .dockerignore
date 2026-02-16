@@ -8,3 +8,5 @@ __pycache__
 .env.*
 *.log
 logs/
+frontend/node_modules
+frontend/dist

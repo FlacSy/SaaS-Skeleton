@@ -1,8 +1,12 @@
+import asyncio
 import os
 import sys
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -22,6 +26,19 @@ from core.redis.redis_client import AsyncRedisClient
 from core.schemas import RefreshToken, Subscription, Tenant, User
 from core.security import SecurityHeadersMiddleware
 from core.utils.sanitize import sanitize_for_logging
+
+
+async def _demo_reset_loop(interval_minutes: int):
+    """Периодический сброс демо-данных в норму."""
+    from scripts.seed_demo import run_seed_demo
+
+    while True:
+        await asyncio.sleep(interval_minutes * 60)
+        try:
+            await run_seed_demo()
+            logger.info("Demo data reset (interval=%dm)", interval_minutes)
+        except Exception as e:
+            logger.warning("Demo reset failed: %s", sanitize_for_logging(str(e)))
 
 
 @asynccontextmanager
@@ -45,7 +62,33 @@ async def lifespan(app: FastAPI):
             await client.ping()
         except Exception:
             logger.warning("Redis недоступен на старте")
+
+    # Автосброс демо-данных: DEMO_AUTO_RESET_MINUTES=15
+    reset_task = None
+    if not os.getenv("TESTING"):
+        try:
+            interval = int(os.getenv("DEMO_AUTO_RESET_MINUTES", "0"))
+            if interval > 0:
+                from scripts.seed_demo import run_seed_demo
+
+                try:
+                    await run_seed_demo()
+                    logger.info("Demo data loaded on startup")
+                except Exception as e:
+                    logger.warning("Demo seed on startup failed: %s", sanitize_for_logging(str(e)))
+                reset_task = asyncio.create_task(_demo_reset_loop(interval))
+                logger.info("Demo auto-reset enabled: every %d minutes", interval)
+        except ValueError:
+            pass
+
     yield
+
+    if reset_task is not None:
+        reset_task.cancel()
+        try:
+            await reset_task
+        except asyncio.CancelledError:
+            pass
     if not os.getenv("TESTING"):
         await AsyncRedisClient.close()
 
@@ -93,6 +136,11 @@ main_router.include_router(admin_router)
 main_router.include_router(billing_router)
 main_router.include_router(monitoring_router)
 app.include_router(main_router)
+
+# Статика фронтенда (если собран: frontend/dist)
+_frontend_dist = Path(__file__).parent / "frontend" / "dist"
+if _frontend_dist.exists():
+    app.mount("/", StaticFiles(directory=str(_frontend_dist), html=True), name="frontend")
 
 # Логирование middleware — отключаем в тестах (event loop conflicts)
 if not os.getenv("TESTING"):

@@ -8,8 +8,8 @@ python-dotenv==1.1.1
 
 gunicorn==23.0.0
 
-lynx-logger==1.0.1
-structlog==25.5.0
+lynx-logger==1.0.3
+structlog==25.4.0
 pydantic[email]==2.11.9
 uvicorn[standard]==0.24.0
 PyJWT>=2.8.0

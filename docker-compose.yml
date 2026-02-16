@@ -7,6 +7,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/demo_saas
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: dev-jwt-secret-min-32-chars-for-hs256!!
+      DEMO_AUTO_RESET_MINUTES: "15"
     depends_on:
       postgres:
         condition: service_healthy
@@ -19,6 +20,19 @@ services:
       retries: 3
       start_period: 5s
 
+  # Демо-данные. Запуск: docker compose run --rm seed
+  # Сброс к чистому состоянию: перезапустить этот сервис
+  seed:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/demo_saas
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: python scripts/seed_demo.py
+    profiles:
+      - seed
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -28,7 +42,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5433:5432"  # 5433 на хосте (5432 может быть занят локальным PostgreSQL)
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 2s
@@ -38,7 +52,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6380:6379"  # 6380 на хосте (6379 может быть занят локальным Redis)
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s

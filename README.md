@@ -72,30 +72,70 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 
 ## 🐳 Docker
 
-Запуск через **Docker Compose** (PostgreSQL, Redis, приложение):
+Запуск через **Docker Compose** (PostgreSQL, Redis, app + frontend):
 
 ```bash
 docker compose up --build -d
 ```
 
+Фронтенд собирается в образ и отдаётся с `http://localhost:8000`.
+
 **Сервисы и порты:**
 
 |**Сервис**|**Порт**|**Описание**|
 |---|---|---|
-|app|`8000`|FastAPI backend|
+|app|`8000`|FastAPI backend + статика фронтенда|
 |postgres|`5433` (внешний 5432)|PostgreSQL 16|
 |redis|`6380` (внешний 6379)|Redis 7|
 
-**Подключение к БД с хоста (для миграций, seed):**
+### Демо-данные и сброс
+
+Для загрузки фиксированного набора данных (подходит для публичного демо):
 
 ```bash
-# DATABASE_URL для работы с контейнером
-export DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5433/demo_saas"
-python -c "import asyncio; from core.database import init_db; asyncio.run(init_db())"
-python scripts/seed_dev.py
+docker compose --profile seed run --rm seed
 ```
 
-API: http://localhost:8000 • Docs: http://localhost:8000/api/docs
+Этот скрипт очищает БД и создаёт:
+
+| Email | Пароль | Роль | Tenant | Подписка |
+|-------|--------|------|--------|----------|
+| admin@example.com | admin123 | admin | Demo | free |
+| user@example.com | user123 | user | Demo | free |
+| alice@acme.com | user123 | user | Acme | trial |
+| bob@acme.com | user123 | user | Acme | trial |
+| pro@example.com | user123 | user | Pro Showcase | pro |
+
+Чтобы вернуть данные в «чистое» демо-состояние — снова выполните команду выше. Скрипт идемпотентен.
+
+**Автосброс каждые 15 минут** (в Docker уже включён): переменная `DEMO_AUTO_RESET_MINUTES=15`. Можно изменить или отключить (0).
+
+**Миграции/seed с хоста:**
+
+```bash
+export DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5433/demo_saas"
+python -c "import asyncio; from core.database import init_db; asyncio.run(init_db())"
+python scripts/seed_demo.py   # демо-набор
+python scripts/seed_dev.py    # только admin
+```
+
+API: http://localhost:8000 • Docs: http://localhost:8000/api/docs • UI: http://localhost:8000
+
+---
+
+## 🖥 Frontend
+
+**В Docker** — фронт уже включён: http://localhost:8000.
+
+**Локальная разработка** (с hot-reload):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Открой http://localhost:5173. Vite проксирует `/api` на backend (localhost:8000).
 
 ---
 
