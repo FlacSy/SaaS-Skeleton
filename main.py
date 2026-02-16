@@ -36,9 +36,9 @@ async def _demo_reset_loop(interval_minutes: int):
         await asyncio.sleep(interval_minutes * 60)
         try:
             await run_seed_demo()
-            logger.info("Demo data reset (interval=%dm)", interval_minutes)
+            logger.info(f"Demo data reset (interval={interval_minutes}m)")
         except Exception as e:
-            logger.warning("Demo reset failed: %s", sanitize_for_logging(str(e)))
+            logger.warning(f"Demo reset failed: {sanitize_for_logging(str(e))}")
 
 
 @asynccontextmanager
@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI):
         try:
             await init_db()
         except Exception as e:
-            logger.warning("БД недоступна на старте: %s", sanitize_for_logging(str(e)))
+            logger.warning(f"БД недоступна на старте: {sanitize_for_logging(str(e))}")
 
     if not os.getenv("TESTING"):
         client = await AsyncRedisClient.get_client()
@@ -75,9 +75,9 @@ async def lifespan(app: FastAPI):
                     await run_seed_demo()
                     logger.info("Demo data loaded on startup")
                 except Exception as e:
-                    logger.warning("Demo seed on startup failed: %s", sanitize_for_logging(str(e)))
+                    logger.warning(f"Demo seed on startup failed: {sanitize_for_logging(str(e))}")
                 reset_task = asyncio.create_task(_demo_reset_loop(interval))
-                logger.info("Demo auto-reset enabled: every %d minutes", interval)
+                logger.info(f"Demo auto-reset enabled: every {interval} minutes")
         except ValueError:
             pass
 
@@ -98,8 +98,7 @@ def _global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     from core.logging import logger
 
     logger.error(
-        "Unhandled exception: %s",
-        sanitize_for_logging(str(exc)),
+        f"Unhandled exception: {sanitize_for_logging(str(exc))}",
         exc_info=os.getenv("ENV") == "development",
     )
     return JSONResponse(
