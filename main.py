@@ -3,10 +3,7 @@ import os
 import sys
 from contextlib import asynccontextmanager
 
-from pathlib import Path
-
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -136,10 +133,6 @@ main_router.include_router(billing_router)
 main_router.include_router(monitoring_router)
 app.include_router(main_router)
 
-# Статика фронтенда (если собран: frontend/dist)
-_frontend_dist = Path(__file__).parent / "frontend" / "dist"
-if _frontend_dist.exists():
-    app.mount("/", StaticFiles(directory=str(_frontend_dist), html=True), name="frontend")
 
 # Логирование middleware — отключаем в тестах (event loop conflicts)
 if not os.getenv("TESTING"):

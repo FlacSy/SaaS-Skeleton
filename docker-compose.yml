@@ -8,6 +8,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: dev-jwt-secret-min-32-chars-for-hs256!!
       DEMO_AUTO_RESET_MINUTES: "15"
+      CORS_ALLOW_ORIGINS: "https://saas-skeleton.flacsy.dev"
     depends_on:
       postgres:
         condition: service_healthy

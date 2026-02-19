@@ -7,7 +7,7 @@ import type {
   UserResponse,
 } from "./types";
 
-const API_BASE = "/api/v1";
+const API_BASE = `${import.meta.env.VITE_API_BASE_URL || ""}/api/v1`;
 
 function getAccessToken(): string | null {
   return localStorage.getItem("access_token");

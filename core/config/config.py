@@ -111,6 +111,10 @@ class LoadConfig:
             yaml_config.setdefault("database", {})["connect_string"] = db_url
         if jwt_secret := os.getenv("JWT_SECRET"):
             yaml_config.setdefault("auth", {})["jwt_secret"] = jwt_secret
+        if cors_origins := os.getenv("CORS_ALLOW_ORIGINS"):
+            yaml_config.setdefault("cors", {})["allow_origins"] = [
+                o.strip() for o in cors_origins.split(",")
+            ]
 
         return Config(**yaml_config)
 
